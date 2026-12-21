@@ -1,0 +1,47 @@
+extension IETF.RFC.`5545` {
+
+    enum Text {}
+}
+
+extension IETF.RFC.`5545`.Text {
+
+    static func escape(_ value: String) -> String {
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(value.utf8.count)
+        for byte in value.utf8 {
+            switch byte {
+            case 0x5C: bytes.append(contentsOf: [0x5C, 0x5C])
+            case 0x3B: bytes.append(contentsOf: [0x5C, 0x3B])
+            case 0x2C: bytes.append(contentsOf: [0x5C, 0x2C])
+            case 0x0A: bytes.append(contentsOf: [0x5C, 0x6E])
+            case 0x0D: continue
+            default: bytes.append(byte)
+            }
+        }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    static func unescape(
+        _ property: IETF.RFC.`5545`.Property
+    ) throws(IETF.RFC.`5545`.Error) -> String {
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(property.value.utf8.count)
+        var escaped = false
+        for byte in property.value.utf8 {
+            if escaped {
+                switch byte {
+                case 0x5C, 0x3B, 0x2C: bytes.append(byte)
+                case 0x6E, 0x4E: bytes.append(0x0A)
+                default: throw .invalid(property.name, property.value)
+                }
+                escaped = false
+            } else if byte == 0x5C {
+                escaped = true
+            } else {
+                bytes.append(byte)
+            }
+        }
+        guard !escaped else { throw .invalid(property.name, property.value) }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+}
