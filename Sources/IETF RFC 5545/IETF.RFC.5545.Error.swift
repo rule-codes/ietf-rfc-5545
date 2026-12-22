@@ -1,6 +1,6 @@
 extension IETF.RFC.`5545` {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    public enum Error: Swift::Error, Equatable {
 
         case malformed(_ line: String)
 
@@ -19,3 +19,5 @@ extension IETF.RFC.`5545` {
         case timeZone(_ property: String)
     }
 }
+
+extension IETF.RFC.`5545`.Error: Swift.Hashable {}

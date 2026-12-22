@@ -19,17 +19,17 @@ extension IETF.RFC.`5545` {
 extension IETF.RFC.`5545`.Property {
 
     func write(into writer: inout IETF.RFC.`5545`.Folding.Writer) {
-        writer.write(name[...])
+        writer.write(name)
         for parameter in parameters {
             writer.write(";")
             parameter.write(into: &writer)
         }
         writer.write(":")
-        writer.write(value[...])
+        writer.write(value)
         writer.end()
     }
 
-    static func write(_ name: Substring, text: String, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+    static func write(_ name: String, text: String, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
         writer.write(name)
         writer.write(":")
         IETF.RFC.`5545`.Text.escape(text, into: &writer)

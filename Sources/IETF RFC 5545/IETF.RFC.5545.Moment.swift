@@ -15,21 +15,21 @@ extension IETF.RFC.`5545` {
 
 extension IETF.RFC.`5545`.Moment {
 
-    func write(_ name: Substring, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+    func write(_ name: String, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
         writer.write(name)
         switch self {
         case .day(let date):
             writer.write(";VALUE=DATE:")
-            writer.write(Self.text(date)[...])
+            writer.write(Self.text(date))
 
         case .utc(let moment):
             writer.write(":")
-            writer.write(Self.text(moment)[...])
+            writer.write(Self.text(moment))
             writer.write("Z")
 
         case .floating(let moment):
             writer.write(":")
-            writer.write(Self.text(moment)[...])
+            writer.write(Self.text(moment))
         }
         writer.end()
     }

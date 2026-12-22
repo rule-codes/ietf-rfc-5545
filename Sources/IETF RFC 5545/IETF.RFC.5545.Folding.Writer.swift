@@ -14,7 +14,7 @@ extension IETF.RFC.`5545`.Folding {
 
 extension IETF.RFC.`5545`.Folding.Writer {
 
-    mutating func write(_ value: Substring) {
+    mutating func write(_ value: some StringProtocol) {
         let bytes = value.utf8
         var start = bytes.startIndex
         for index in bytes.indices {

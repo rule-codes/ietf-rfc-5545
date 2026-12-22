@@ -50,7 +50,7 @@ extension IETF.RFC.`5545`.Event {
     private static let modelled: Set<String> = ["UID", "DTSTAMP", "DTSTART", "DTEND", "SUMMARY", "DESCRIPTION"]
 
     func write(into writer: inout IETF.RFC.`5545`.Folding.Writer) {
-        IETF.RFC.`5545`.Component.begin(Self.name[...], into: &writer)
+        IETF.RFC.`5545`.Component.begin(Self.name, into: &writer)
         IETF.RFC.`5545`.Property.write("UID", text: identifier, into: &writer)
         IETF.RFC.`5545`.Moment.utc(stamp).write("DTSTAMP", into: &writer)
         start?.write("DTSTART", into: &writer)
@@ -63,7 +63,7 @@ extension IETF.RFC.`5545`.Event {
         for component in components {
             component.write(into: &writer)
         }
-        IETF.RFC.`5545`.Component.end(Self.name[...], into: &writer)
+        IETF.RFC.`5545`.Component.end(Self.name, into: &writer)
     }
 
     init(_ component: IETF.RFC.`5545`.Component) throws(IETF.RFC.`5545`.Error) {

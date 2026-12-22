@@ -146,3 +146,27 @@ extension `IETF.RFC.5545.Object Tests` {
         }
     }
 }
+
+extension `IETF.RFC.5545.Object Tests`.Test {
+
+    @Test
+    func `a component left open is named in the refusal`() {
+        #expect(throws: IETF.RFC.`5545`.Error.unbalanced("BEGIN:VCALENDAR")) {
+            _ = try IETF.RFC.`5545`.Object("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")
+        }
+    }
+
+    @Test
+    func `an empty text is no calendar`() {
+        #expect(throws: IETF.RFC.`5545`.Error.unbalanced("")) {
+            _ = try IETF.RFC.`5545`.Object("")
+        }
+    }
+
+    @Test(arguments: [":value", "NAME", "NAME;KEY:value", "NAME;KEY=\"open:value"])
+    func `a line that is no content line is refused`(line: String) {
+        #expect(throws: IETF.RFC.`5545`.Error.malformed(line)) {
+            _ = try IETF.RFC.`5545`.Object("BEGIN:VCALENDAR\r\n" + line + "\r\nEND:VCALENDAR\r\n")
+        }
+    }
+}

@@ -19,23 +19,23 @@ extension IETF.RFC.`5545` {
 extension IETF.RFC.`5545`.Component {
 
     func write(into writer: inout IETF.RFC.`5545`.Folding.Writer) {
-        Self.begin(name[...], into: &writer)
+        Self.begin(name, into: &writer)
         for property in properties {
             property.write(into: &writer)
         }
         for component in components {
             component.write(into: &writer)
         }
-        Self.end(name[...], into: &writer)
+        Self.end(name, into: &writer)
     }
 
-    static func begin(_ name: Substring, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+    static func begin(_ name: String, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
         writer.write("BEGIN:")
         writer.write(name)
         writer.end()
     }
 
-    static func end(_ name: Substring, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+    static func end(_ name: String, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
         writer.write("END:")
         writer.write(name)
         writer.end()
