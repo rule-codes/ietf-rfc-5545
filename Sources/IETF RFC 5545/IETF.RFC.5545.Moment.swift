@@ -15,21 +15,23 @@ extension IETF.RFC.`5545` {
 
 extension IETF.RFC.`5545`.Moment {
 
-    func property(_ name: String) -> IETF.RFC.`5545`.Property {
+    func write(_ name: Substring, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        writer.write(name)
         switch self {
         case .day(let date):
-            IETF.RFC.`5545`.Property(
-                name: name,
-                parameters: [IETF.RFC.`5545`.Parameter(name: "VALUE", values: ["DATE"])],
-                value: Self.text(date)
-            )
+            writer.write(";VALUE=DATE:")
+            writer.write(Self.text(date)[...])
 
         case .utc(let moment):
-            IETF.RFC.`5545`.Property(name: name, value: Self.text(moment) + "Z")
+            writer.write(":")
+            writer.write(Self.text(moment)[...])
+            writer.write("Z")
 
         case .floating(let moment):
-            IETF.RFC.`5545`.Property(name: name, value: Self.text(moment))
+            writer.write(":")
+            writer.write(Self.text(moment)[...])
         }
+        writer.end()
     }
 
     init(_ property: IETF.RFC.`5545`.Property) throws(IETF.RFC.`5545`.Error) {

@@ -56,22 +56,21 @@ extension IETF.RFC.`5545`.Object {
 extension IETF.RFC.`5545`.Object: CustomStringConvertible {
 
     public var description: String {
-        var properties = [
-            IETF.RFC.`5545`.Property(name: "VERSION", value: "2.0"),
-            IETF.RFC.`5545`.Property(name: "PRODID", value: IETF.RFC.`5545`.Text.escape(producer)),
-        ]
-        properties.append(contentsOf: self.properties)
-        let component = IETF.RFC.`5545`.Component(
-            name: "VCALENDAR",
-            properties: properties,
-            components: events.map(\.component) + components
-        )
-        var lines: [String] = []
-        component.write(into: &lines)
-        var bytes: [UInt8] = []
-        for line in lines {
-            IETF.RFC.`5545`.Folding.fold(line, into: &bytes)
+        var writer = IETF.RFC.`5545`.Folding.Writer(capacity: 256 * (1 + events.count + components.count))
+        IETF.RFC.`5545`.Component.begin("VCALENDAR", into: &writer)
+        writer.write("VERSION:2.0")
+        writer.end()
+        IETF.RFC.`5545`.Property.write("PRODID", text: producer, into: &writer)
+        for property in properties {
+            property.write(into: &writer)
         }
-        return String(decoding: bytes, as: UTF8.self)
+        for event in events {
+            event.write(into: &writer)
+        }
+        for component in components {
+            component.write(into: &writer)
+        }
+        IETF.RFC.`5545`.Component.end("VCALENDAR", into: &writer)
+        return writer.text
     }
 }

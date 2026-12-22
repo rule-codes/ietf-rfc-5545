@@ -18,15 +18,22 @@ extension IETF.RFC.`5545` {
 
 extension IETF.RFC.`5545`.Property {
 
-    var line: String {
-        var text = name
+    func write(into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        writer.write(name[...])
         for parameter in parameters {
-            text += ";"
-            parameter.write(into: &text)
+            writer.write(";")
+            parameter.write(into: &writer)
         }
-        text += ":"
-        text += value
-        return text
+        writer.write(":")
+        writer.write(value[...])
+        writer.end()
+    }
+
+    static func write(_ name: Substring, text: String, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        writer.write(name)
+        writer.write(":")
+        IETF.RFC.`5545`.Text.escape(text, into: &writer)
+        writer.end()
     }
 
     func parameter(_ name: String) -> [String]? {

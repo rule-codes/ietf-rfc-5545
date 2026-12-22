@@ -7,19 +7,6 @@ extension IETF.RFC.`5545`.Folding {
 
     static var octets: Int { 75 }
 
-    static func fold(_ line: String, into bytes: inout [UInt8]) {
-        var length = 0
-        for byte in line.utf8 {
-            if length >= octets, byte & 0xC0 != 0x80 {
-                bytes.append(contentsOf: [0x0D, 0x0A, 0x20])
-                length = 1
-            }
-            bytes.append(byte)
-            length += 1
-        }
-        bytes.append(contentsOf: [0x0D, 0x0A])
-    }
-
     static func lines(of text: some StringProtocol) -> [String] {
         let bytes = Array(text.utf8)
         var lines: [String] = []

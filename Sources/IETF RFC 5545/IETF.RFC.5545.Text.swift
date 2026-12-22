@@ -5,20 +5,29 @@ extension IETF.RFC.`5545` {
 
 extension IETF.RFC.`5545`.Text {
 
-    static func escape(_ value: String) -> String {
-        var bytes: [UInt8] = []
-        bytes.reserveCapacity(value.utf8.count)
-        for byte in value.utf8 {
-            switch byte {
-            case 0x5C: bytes.append(contentsOf: [0x5C, 0x5C])
-            case 0x3B: bytes.append(contentsOf: [0x5C, 0x3B])
-            case 0x2C: bytes.append(contentsOf: [0x5C, 0x2C])
-            case 0x0A: bytes.append(contentsOf: [0x5C, 0x6E])
-            case 0x0D: continue
-            default: bytes.append(byte)
+    static func escape(_ value: String, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        let bytes = value.utf8
+        var start = bytes.startIndex
+        for index in bytes.indices {
+            switch bytes[index] {
+            case 0x5C, 0x3B, 0x2C:
+                writer.write(value[start..<index])
+                writer.write("\\")
+                start = index
+
+            case 0x0A:
+                writer.write(value[start..<index])
+                writer.write("\\n")
+                start = bytes.index(after: index)
+
+            case 0x0D:
+                writer.write(value[start..<index])
+                start = bytes.index(after: index)
+
+            default: continue
             }
         }
-        return String(decoding: bytes, as: UTF8.self)
+        writer.write(value[start...])
     }
 
     static func unescape(

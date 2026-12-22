@@ -18,15 +18,27 @@ extension IETF.RFC.`5545` {
 
 extension IETF.RFC.`5545`.Component {
 
-    func write(into lines: inout [String]) {
-        lines.append("BEGIN:" + name)
+    func write(into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        Self.begin(name[...], into: &writer)
         for property in properties {
-            lines.append(property.line)
+            property.write(into: &writer)
         }
         for component in components {
-            component.write(into: &lines)
+            component.write(into: &writer)
         }
-        lines.append("END:" + name)
+        Self.end(name[...], into: &writer)
+    }
+
+    static func begin(_ name: Substring, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        writer.write("BEGIN:")
+        writer.write(name)
+        writer.end()
+    }
+
+    static func end(_ name: Substring, into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        writer.write("END:")
+        writer.write(name)
+        writer.end()
     }
 
     init(text: some StringProtocol) throws(IETF.RFC.`5545`.Error) {

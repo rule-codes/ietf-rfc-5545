@@ -49,24 +49,21 @@ extension IETF.RFC.`5545`.Event {
 
     private static let modelled: Set<String> = ["UID", "DTSTAMP", "DTSTART", "DTEND", "SUMMARY", "DESCRIPTION"]
 
-    var component: IETF.RFC.`5545`.Component {
-        var properties: [IETF.RFC.`5545`.Property] = []
-        properties.append(IETF.RFC.`5545`.Property(name: "UID", value: IETF.RFC.`5545`.Text.escape(identifier)))
-        properties.append(
-            IETF.RFC.`5545`.Property(name: "DTSTAMP", value: IETF.RFC.`5545`.Moment.text(stamp) + "Z")
-        )
-        if let start { properties.append(start.property("DTSTART")) }
-        if let end { properties.append(end.property("DTEND")) }
-        if let summary {
-            properties.append(IETF.RFC.`5545`.Property(name: "SUMMARY", value: IETF.RFC.`5545`.Text.escape(summary)))
+    func write(into writer: inout IETF.RFC.`5545`.Folding.Writer) {
+        IETF.RFC.`5545`.Component.begin(Self.name[...], into: &writer)
+        IETF.RFC.`5545`.Property.write("UID", text: identifier, into: &writer)
+        IETF.RFC.`5545`.Moment.utc(stamp).write("DTSTAMP", into: &writer)
+        start?.write("DTSTART", into: &writer)
+        end?.write("DTEND", into: &writer)
+        if let summary { IETF.RFC.`5545`.Property.write("SUMMARY", text: summary, into: &writer) }
+        if let description { IETF.RFC.`5545`.Property.write("DESCRIPTION", text: description, into: &writer) }
+        for property in properties {
+            property.write(into: &writer)
         }
-        if let description {
-            properties.append(
-                IETF.RFC.`5545`.Property(name: "DESCRIPTION", value: IETF.RFC.`5545`.Text.escape(description))
-            )
+        for component in components {
+            component.write(into: &writer)
         }
-        properties.append(contentsOf: self.properties)
-        return IETF.RFC.`5545`.Component(name: Self.name, properties: properties, components: components)
+        IETF.RFC.`5545`.Component.end(Self.name[...], into: &writer)
     }
 
     init(_ component: IETF.RFC.`5545`.Component) throws(IETF.RFC.`5545`.Error) {
