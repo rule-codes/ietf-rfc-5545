@@ -44,7 +44,7 @@ extension IETF.RFC.`5545`.Component {
     init(text: some StringProtocol) throws(IETF.RFC.`5545`.Error) {
         var stack: [Self] = []
         var root: Self?
-        for line in IETF.RFC.`5545`.Folding.lines(of: text) {
+        try IETF.RFC.`5545`.Folding.lines(of: text) { line throws(IETF.RFC.`5545`.Error) in
             let property = try IETF.RFC.`5545`.Property(line: line)
             switch property.name.uppercased() {
             case "BEGIN":
