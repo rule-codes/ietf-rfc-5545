@@ -17,6 +17,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
         .package(url: "https://github.com/rule-codes/calendar", branch: "main", traits: ["Gregorian"]),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -25,6 +26,7 @@ let package = Package(
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Calendar", package: "calendar"),
                 .product(name: "Calendar Gregorian", package: "calendar"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .testTarget(

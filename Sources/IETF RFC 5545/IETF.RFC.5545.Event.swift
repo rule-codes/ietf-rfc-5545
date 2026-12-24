@@ -1,8 +1,10 @@
 public import Calendar
 public import Calendar_Gregorian
+import Product_Macro
 
 extension IETF.RFC.`5545` {
 
+    @Memberwise
     public struct Event: Sendable, Hashable {
 
         public var identifier: String
@@ -17,29 +19,9 @@ extension IETF.RFC.`5545` {
 
         public var description: String?
 
-        public var properties: [Property]
+        public var properties: [Property] = []
 
-        public var components: [Component]
-
-        public init(
-            identifier: String,
-            stamp: Calendar.Gregorian.Moment,
-            start: Moment? = nil,
-            end: Moment? = nil,
-            summary: String? = nil,
-            description: String? = nil,
-            properties: [Property] = [],
-            components: [Component] = []
-        ) {
-            self.identifier = identifier
-            self.stamp = stamp
-            self.start = start
-            self.end = end
-            self.summary = summary
-            self.description = description
-            self.properties = properties
-            self.components = components
-        }
+        public var components: [Component] = []
     }
 }
 
