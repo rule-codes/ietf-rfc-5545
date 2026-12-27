@@ -56,7 +56,7 @@ extension IETF.RFC.`5545`.Object {
 extension IETF.RFC.`5545`.Object: CustomStringConvertible {
 
     public var description: String {
-        var writer = IETF.RFC.`5545`.Folding.Writer(capacity: 256 * (1 + events.count + components.count))
+        var writer = IETF.RFC.`5545`.Folding.Writer(capacity: 256 &* (1 &+ events.count &+ components.count))
         IETF.RFC.`5545`.Component.begin("VCALENDAR", into: &writer)
         writer.write("VERSION:2.0")
         writer.end()

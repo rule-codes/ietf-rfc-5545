@@ -4,7 +4,7 @@ extension IETF.RFC.`5545`.Folding {
 
         private(set) var text = ""
 
-        private var length = 0
+        private var room = IETF.RFC.`5545`.Folding.octets
 
         init(capacity: Int) {
             text.reserveCapacity(capacity)
@@ -15,22 +15,26 @@ extension IETF.RFC.`5545`.Folding {
 extension IETF.RFC.`5545`.Folding.Writer {
 
     mutating func write(_ value: some StringProtocol) {
-        let bytes = value.utf8
-        var start = bytes.startIndex
-        for index in bytes.indices {
-            if length >= IETF.RFC.`5545`.Folding.octets, bytes[index] & 0xC0 != 0x80 {
-                text.append(contentsOf: value[start..<index])
-                text.append("\r\n ")
-                start = index
-                length = 1
+        var rest = Substring(value).utf8
+        while true {
+            let count = rest.count
+            let room = Int(self.room)
+            guard count > room else {
+                text.append(contentsOf: Substring(rest))
+                self.room = UInt8(truncatingIfNeeded: room - count)
+                return
             }
-            length += 1
+            var part = rest.prefix(room + 1)
+            while let last = part.popLast(), last & 0xC0 == 0x80 {}
+            text.append(contentsOf: Substring(part))
+            text.append("\r\n ")
+            rest = rest.dropFirst(part.count)
+            self.room = IETF.RFC.`5545`.Folding.octets - 1
         }
-        text.append(contentsOf: value[start...])
     }
 
     mutating func end() {
         text.append("\r\n")
-        length = 0
+        room = IETF.RFC.`5545`.Folding.octets
     }
 }

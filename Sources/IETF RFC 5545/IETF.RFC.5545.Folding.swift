@@ -5,47 +5,31 @@ extension IETF.RFC.`5545` {
 
 extension IETF.RFC.`5545`.Folding {
 
-    static var octets: Int { 75 }
+    static var octets: UInt8 { 75 }
 
     static func lines<Failure: Swift.Error>(
         of text: some StringProtocol,
         _ body: (String) throws(Failure) -> Void
     ) throws(Failure) {
-        let bytes = text.utf8
+        var rest = Substring(text).utf8
         var folded: [UInt8] = []
-        var start = bytes.startIndex
-        var index = start
-        while index != bytes.endIndex {
-            let byte = bytes[index]
-            guard byte == 0x0A || byte == 0x0D else {
-                bytes.formIndex(after: &index)
+        while !rest.isEmpty {
+            let part = rest.prefix { $0 != 0x0A && $0 != 0x0D }
+            rest = rest.dropFirst(part.count)
+            if rest.popFirst() == 0x0D, rest.first == 0x0A {
+                rest = rest.dropFirst()
+            }
+            let isFolded = rest.first == 0x20 || rest.first == 0x09
+            if isFolded {
+                rest = rest.dropFirst()
+            } else if folded.isEmpty {
+                if !part.isEmpty { try body(String(Substring(part))) }
                 continue
             }
-            var next = bytes.index(after: index)
-            if byte == 0x0D, next != bytes.endIndex, bytes[next] == 0x0A {
-                bytes.formIndex(after: &next)
-            }
-            if next != bytes.endIndex, bytes[next] == 0x20 || bytes[next] == 0x09 {
-                folded.append(contentsOf: bytes[start..<index])
-                start = bytes.index(after: next)
-                index = start
-                continue
-            }
-            if !folded.isEmpty {
-                folded.append(contentsOf: bytes[start..<index])
-                try body(String(decoding: folded, as: UTF8.self))
-                folded.removeAll(keepingCapacity: true)
-            } else if start != index {
-                try body(String(decoding: bytes[start..<index], as: UTF8.self))
-            }
-            start = next
-            index = next
-        }
-        if !folded.isEmpty {
-            folded.append(contentsOf: bytes[start...])
-            try body(String(decoding: folded, as: UTF8.self))
-        } else if start != bytes.endIndex {
-            try body(String(decoding: bytes[start...], as: UTF8.self))
+            folded.append(contentsOf: part)
+            if isFolded, !rest.isEmpty { continue }
+            if !folded.isEmpty { try body(String(decoding: folded, as: UTF8.self)) }
+            folded.removeAll(keepingCapacity: true)
         }
     }
 }

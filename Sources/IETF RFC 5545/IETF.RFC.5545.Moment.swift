@@ -51,20 +51,20 @@ extension IETF.RFC.`5545`.Moment {
 extension IETF.RFC.`5545`.Moment {
 
     static func text(_ date: Calendar.Gregorian.Date) -> String {
-        digits(Int(date.year), count: 4) + digits(Int(date.month), count: 2) + digits(Int(date.day), count: 2)
+        let year = min(max(Int(date.year), 0), 9999)
+        return pair(year / 100) + pair(year % 100) + pair(Int(date.month)) + pair(Int(date.day))
     }
 
     static func text(_ moment: Calendar.Gregorian.Moment) -> String {
-        text(moment.date) + "T" + digits(moment.hour.value, count: 2) + digits(moment.minute.value, count: 2)
-            + digits(moment.second.value, count: 2)
+        text(moment.date) + "T" + pair(moment.hour.value) + pair(moment.minute.value) + pair(moment.second.value)
     }
 
     static func date(_ property: IETF.RFC.`5545`.Property) throws(IETF.RFC.`5545`.Error) -> Calendar.Gregorian.Date {
-        let bytes = Array(property.value.utf8)
-        guard bytes.count == 8,
-            let year = number(bytes[0..<4]),
-            let month = number(bytes[4..<6]),
-            let day = number(bytes[6..<8])
+        var bytes = property.value.utf8.makeIterator()
+        guard let year = year(&bytes),
+            let month = pair(&bytes),
+            let day = pair(&bytes),
+            bytes.next() == nil
         else {
             throw .invalid(property.name, property.value)
         }
@@ -83,17 +83,16 @@ extension IETF.RFC.`5545`.Moment {
         _ property: IETF.RFC.`5545`.Property,
         form: Form
     ) throws(IETF.RFC.`5545`.Error) -> Calendar.Gregorian.Moment {
-        let bytes = Array(property.value.utf8)
-        let count = form == .utc ? 16 : 15
-        guard bytes.count == count,
-            bytes[8] == 0x54,
-            form == .floating || bytes[15] == 0x5A,
-            let year = number(bytes[0..<4]),
-            let month = number(bytes[4..<6]),
-            let day = number(bytes[6..<8]),
-            let hour = number(bytes[9..<11]),
-            let minute = number(bytes[11..<13]),
-            let second = number(bytes[13..<15])
+        var bytes = property.value.utf8.makeIterator()
+        guard let year = year(&bytes),
+            let month = pair(&bytes),
+            let day = pair(&bytes),
+            bytes.next() == 0x54,
+            let hour = pair(&bytes),
+            let minute = pair(&bytes),
+            let second = pair(&bytes),
+            form == .floating || bytes.next() == 0x5A,
+            bytes.next() == nil
         else {
             throw .invalid(property.name, property.value)
         }
@@ -111,17 +110,22 @@ extension IETF.RFC.`5545`.Moment {
         }
     }
 
-    private static func digits(_ value: Int, count: Int) -> String {
-        let text = String(min(max(value, 0), count == 4 ? 9999 : 99))
-        return String(repeating: "0", count: count - text.count) + text
+    private static func pair(_ value: Int) -> String {
+        (value < 10 ? "0" : "") + String(value)
     }
 
-    private static func number(_ bytes: ArraySlice<UInt8>) -> Int? {
-        var value = 0
-        for byte in bytes {
-            guard (0x30...0x39).contains(byte) else { return nil }
-            value = value * 10 + Int(byte - 0x30)
-        }
-        return value
+    private static func year(_ bytes: inout String.UTF8View.Iterator) -> Int? {
+        guard let century = pair(&bytes), let year = pair(&bytes) else { return nil }
+        return century * 100 + year
+    }
+
+    private static func pair(_ bytes: inout String.UTF8View.Iterator) -> Int? {
+        guard let tens = digit(&bytes), let ones = digit(&bytes) else { return nil }
+        return tens * 10 + ones
+    }
+
+    private static func digit(_ bytes: inout String.UTF8View.Iterator) -> Int? {
+        guard let byte = bytes.next(), (0x30...0x39).contains(byte) else { return nil }
+        return Int(byte - 0x30)
     }
 }

@@ -170,3 +170,134 @@ extension `IETF.RFC.5545.Object Tests`.Test {
         }
     }
 }
+
+extension `IETF.RFC.5545.Object Tests`.Test {
+
+    static func calendar(_ lines: String...) -> String {
+        (["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Example//EN"] + lines + ["END:VCALENDAR", ""])
+            .joined(separator: "\r\n")
+    }
+
+    static func event(_ lines: String...) -> String {
+        calendar((["BEGIN:VEVENT", "UID:1@example.com", "DTSTAMP:19970610T172345Z"] + lines + ["END:VEVENT"]).joined(separator: "\r\n"))
+    }
+
+    @Test
+    func `a character of more than one octet moves whole to the next line`() throws(IETF.RFC.`5545`.Error) {
+        let start = String(repeating: "a", count: 66)
+        let object = try IETF.RFC.`5545`.Object(Self.event("SUMMARY:" + start + "é"))
+        #expect(object.description == Self.event("SUMMARY:" + start + "\r\n é"))
+    }
+
+    @Test
+    func `a line of 75 octets stays whole and each next line holds 74 more`() throws(IETF.RFC.`5545`.Error) {
+        let full = "SUMMARY:" + String(repeating: "a", count: 67)
+        #expect(try IETF.RFC.`5545`.Object(Self.event(full)).description == Self.event(full))
+        let next = String(repeating: "b", count: 74)
+        let object = try IETF.RFC.`5545`.Object(Self.event(full + next + "c"))
+        #expect(object.description == Self.event(full + "\r\n " + next + "\r\n c"))
+    }
+
+    @Test
+    func `components inside components are written as they were read`() throws(IETF.RFC.`5545`.Error) {
+        let alarm = "BEGIN:VALARM\r\nACTION:AUDIO\r\nEND:VALARM"
+        let inEvent = Self.event(alarm)
+        #expect(try IETF.RFC.`5545`.Object(inEvent).description == inEvent)
+        let inTask = Self.calendar("BEGIN:VTODO", "UID:2@example.com", alarm, "END:VTODO")
+        #expect(try IETF.RFC.`5545`.Object(inTask).description == inTask)
+    }
+
+    @Test
+    func `a floating time is written without a zone`() throws(IETF.RFC.`5545`.Error) {
+        let text = Self.event("DTSTART:19980118T030509")
+        #expect(try IETF.RFC.`5545`.Object(text).description == text)
+    }
+
+    @Test(arguments: [(-1, "0000"), (0, "0000"), (987, "0987"), (9_999, "9999"), (10_000, "9999")])
+    func `a year is written in four digits, at most the last one they hold`(year: Int, digits: String) throws {
+        var object = try IETF.RFC.`5545`.Object(Self.event())
+        object.events[0].start = .day(
+            try Calendar.Gregorian.Date(year: Calendar.Gregorian.Year(year), month: Calendar.Gregorian.Month(1), day: 2)
+        )
+        #expect(object.description == Self.event("DTSTART;VALUE=DATE:" + digits + "0102"))
+    }
+
+    @Test
+    func `several values of a parameter are written with commas, and quoted where they need it`() throws(IETF.RFC.`5545`.Error) {
+        let text = Self.event("ATTENDEE;ROLE=CHAIR;MEMBER=\"mailto:a@example.com\",\"b;c\",\"d,e\",f:x")
+        let object = try IETF.RFC.`5545`.Object(text)
+        #expect(
+            object.events.first?.properties.first?.parameters == [
+                IETF.RFC.`5545`.Parameter(name: "ROLE", values: ["CHAIR"]),
+                IETF.RFC.`5545`.Parameter(name: "MEMBER", values: ["mailto:a@example.com", "b;c", "d,e", "f"]),
+            ]
+        )
+        #expect(object.description == text)
+    }
+
+    @Test
+    func `a carriage return in a text is left out`() throws(IETF.RFC.`5545`.Error) {
+        var object = try IETF.RFC.`5545`.Object(Self.event())
+        object.events[0].summary = "one\r\ntwo\rthree"
+        #expect(object.description == Self.event("SUMMARY:one\\ntwothree"))
+    }
+
+    @Test(arguments: ["", "\r", "\n", "\r\n", "\r\n ", "\r\n\r\n"])
+    func `the last line may end in any way`(end: String) throws(IETF.RFC.`5545`.Error) {
+        let object = try IETF.RFC.`5545`.Object(Self.event())
+        let text = Self.event().dropLast()
+        #expect(try IETF.RFC.`5545`.Object(text + end) == object)
+        #expect(try IETF.RFC.`5545`.Object(text.dropLast(3) + "\r\n DAR" + end) == object)
+    }
+
+    @Test
+    func `one line may be folded more than once, with nothing between two folds`() throws(IETF.RFC.`5545`.Error) {
+        let text = Self.event("SUMMARY:a\r\n b\r\n \r\n\tc")
+        #expect(try IETF.RFC.`5545`.Object(text).events.first?.summary == "abc")
+    }
+
+    @Test(arguments: [
+        (["BEGIN:VEVENT", "END:VCALENDAR"], IETF.RFC.`5545`.Error.unbalanced("END:VCALENDAR")),
+        (["END:VCALENDAR", "BEGIN:VCALENDAR"], .unbalanced("BEGIN:VCALENDAR")),
+        (["END:VCALENDAR", "METHOD:REQUEST"], .unbalanced("METHOD:REQUEST")),
+        (["VERSION:2.0"], .repeated("VERSION")),
+        (["BEGIN:VEVENT", "UID:1@example.com", "END:VEVENT"], .missing("DTSTAMP")),
+    ])
+    func `a calendar with parts out of place is refused`(lines: [String], error: IETF.RFC.`5545`.Error) {
+        #expect(throws: error) { _ = try IETF.RFC.`5545`.Object(Self.calendar(lines.joined(separator: "\r\n"))) }
+    }
+
+    @Test(arguments: [
+        ("BEGIN:VCARD\r\nEND:VCARD\r\n", IETF.RFC.`5545`.Error.component("VCARD")),
+        ("BEGIN:VCALENDAR\r\nPRODID:a\r\nEND:VCALENDAR\r\n", .missing("VERSION")),
+        ("BEGIN:VCALENDAR\r\nVERSION:1.0\r\nPRODID:a\r\nEND:VCALENDAR\r\n", .version("1.0")),
+        ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n", .missing("PRODID")),
+    ])
+    func `a text that is no calendar of version 2 is refused`(text: String, error: IETF.RFC.`5545`.Error) {
+        #expect(throws: error) { _ = try IETF.RFC.`5545`.Object(text) }
+    }
+
+    @Test(arguments: [
+        ("DTSTART;VALUE=DATE", ""),
+        ("DTSTART;VALUE=DATE", "1997110"),
+        ("DTSTART;VALUE=DATE", "199711021"),
+        ("DTSTART;VALUE=DATE", "1997/102"),
+        ("DTSTART;VALUE=DATE", "19971301"),
+        ("DTSTART;VALUE=DATE", "1997110:"),
+        ("DTSTART", ""),
+        ("DTSTART", "19970714T17000"),
+        ("DTSTART", "19970714T1700000"),
+        ("DTSTART", "19970714 170000"),
+        ("DTSTART", "19970714T1700ZZ"),
+        ("DTSTART", "19970714T170000ZZ"),
+        ("DTSTART", "19970714T240000Z"),
+        ("SUMMARY", "a\\b"),
+        ("SUMMARY", "a\\"),
+    ])
+    func `a value that its type does not allow is refused`(property: String, value: String) {
+        let name = property.prefix { $0 != ";" }
+        #expect(throws: IETF.RFC.`5545`.Error.invalid(String(name), value)) {
+            _ = try IETF.RFC.`5545`.Object(Self.event(property + ":" + value))
+        }
+    }
+}

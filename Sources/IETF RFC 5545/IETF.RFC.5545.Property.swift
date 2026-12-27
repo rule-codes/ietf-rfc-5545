@@ -41,57 +41,48 @@ extension IETF.RFC.`5545`.Property {
     }
 
     init(line: String) throws(IETF.RFC.`5545`.Error) {
-        let bytes = line.utf8
-        var index = bytes.startIndex
+        var rest = Substring(line).utf8
 
         func fail() -> IETF.RFC.`5545`.Error { .malformed(line) }
 
-        func isAt(_ byte: UInt8) -> Bool {
-            index != bytes.endIndex && bytes[index] == byte
+        func take(_ byte: UInt8) -> Bool {
+            guard rest.first == byte else { return false }
+            rest = rest.dropFirst()
+            return true
         }
 
-        func advance(while holds: (UInt8) -> Bool) -> String {
-            let start = index
-            while index != bytes.endIndex, holds(bytes[index]) {
-                bytes.formIndex(after: &index)
-            }
-            return String(decoding: bytes[start..<index], as: UTF8.self)
+        func take(while holds: (UInt8) -> Bool) -> String {
+            let part = rest.prefix(while: holds)
+            rest = rest.dropFirst(part.count)
+            return String(Substring(part))
         }
 
         func name() throws(IETF.RFC.`5545`.Error) -> String {
-            let start = index
-            let name = advance(while: Self.isName)
-            guard start != index else { throw fail() }
+            let name = take(while: Self.isName)
+            guard !name.isEmpty else { throw fail() }
             return name
         }
 
         let propertyName = try name()
         var parameters: [IETF.RFC.`5545`.Parameter] = []
 
-        while isAt(0x3B) {
-            bytes.formIndex(after: &index)
+        while take(0x3B) {
             let parameterName = try name()
-            guard isAt(0x3D) else { throw fail() }
+            guard take(0x3D) else { throw fail() }
             var values: [String] = []
             repeat {
-                bytes.formIndex(after: &index)
-                if isAt(0x22) {
-                    bytes.formIndex(after: &index)
-                    let value = advance { $0 != 0x22 }
-                    guard isAt(0x22) else { throw fail() }
-                    values.append(value)
-                    bytes.formIndex(after: &index)
+                if take(0x22) {
+                    values.append(take { $0 != 0x22 })
+                    guard take(0x22) else { throw fail() }
                 } else {
-                    values.append(advance { !Self.endsParameterValue($0) })
+                    values.append(take { !Self.endsParameterValue($0) })
                 }
-            } while isAt(0x2C)
+            } while take(0x2C)
             parameters.append(IETF.RFC.`5545`.Parameter(name: parameterName, values: values))
         }
 
-        guard isAt(0x3A) else { throw fail() }
-        bytes.formIndex(after: &index)
-        let value = String(decoding: bytes[index...], as: UTF8.self)
-        self.init(name: propertyName, parameters: parameters, value: value)
+        guard take(0x3A) else { throw fail() }
+        self.init(name: propertyName, parameters: parameters, value: String(Substring(rest)))
     }
 
     private static func isName(_ byte: UInt8) -> Bool {
