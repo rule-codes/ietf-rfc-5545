@@ -27,7 +27,10 @@ extension IETF.RFC.`5545` {
 extension IETF.RFC.`5545`.Object {
 
     public init(_ text: some StringProtocol) throws(IETF.RFC.`5545`.Error) {
-        let component = try IETF.RFC.`5545`.Component(text: text)
+        try self.init(IETF.RFC.`5545`.Component(text: text))
+    }
+
+    init(_ component: IETF.RFC.`5545`.Component) throws(IETF.RFC.`5545`.Error) {
         guard component.name == "VCALENDAR" else { throw .component(component.name) }
         guard let version = try component.single("VERSION") else { throw .missing("VERSION") }
         guard version.value == "2.0" else { throw .version(version.value) }

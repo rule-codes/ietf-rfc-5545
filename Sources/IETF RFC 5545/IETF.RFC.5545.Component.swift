@@ -42,13 +42,24 @@ extension IETF.RFC.`5545`.Component {
     }
 
     init(text: some StringProtocol) throws(IETF.RFC.`5545`.Error) {
+        self = try Self.read(text, many: false)[0]
+    }
+
+    static func all(in text: some StringProtocol) throws(IETF.RFC.`5545`.Error) -> [Self] {
+        try read(text, many: true)
+    }
+
+    private static func read(
+        _ text: some StringProtocol,
+        many: Bool
+    ) throws(IETF.RFC.`5545`.Error) -> [Self] {
         var stack: [Self] = []
-        var root: Self?
+        var roots: [Self] = []
         try IETF.RFC.`5545`.Folding.lines(of: text) { line throws(IETF.RFC.`5545`.Error) in
             let property = try IETF.RFC.`5545`.Property(line: line)
             switch property.name.uppercased() {
             case "BEGIN":
-                guard root == nil else { throw .unbalanced(line) }
+                guard many || roots.isEmpty else { throw .unbalanced(line) }
                 stack.append(Self(name: property.value.uppercased()))
 
             case "END":
@@ -59,7 +70,7 @@ extension IETF.RFC.`5545`.Component {
                     parent.components.append(last)
                     stack.append(parent)
                 } else {
-                    root = last
+                    roots.append(last)
                 }
 
             default:
@@ -68,8 +79,8 @@ extension IETF.RFC.`5545`.Component {
                 stack.append(parent)
             }
         }
-        guard stack.isEmpty, let root else { throw .unbalanced(stack.last.map { "BEGIN:" + $0.name } ?? "") }
-        self = root
+        guard stack.isEmpty, !roots.isEmpty else { throw .unbalanced(stack.last.map { "BEGIN:" + $0.name } ?? "") }
+        return roots
     }
 
     func single(_ name: String) throws(IETF.RFC.`5545`.Error) -> IETF.RFC.`5545`.Property? {
