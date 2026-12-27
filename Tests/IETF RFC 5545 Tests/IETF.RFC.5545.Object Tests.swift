@@ -217,7 +217,7 @@ extension `IETF.RFC.5545.Object Tests`.Test {
     func `a year is written in four digits, at most the last one they hold`(year: Int, digits: String) throws {
         var object = try IETF.RFC.`5545`.Object(Self.event())
         object.events[0].start = .day(
-            try Calendar.Gregorian.Date(year: Calendar.Gregorian.Year(year), month: Calendar.Gregorian.Month(1), day: 2)
+            try Calendar.Gregorian.Date(year: Calendar.Gregorian.Year(rawValue: year), month: Calendar.Gregorian.Month(1), day: 2)
         )
         #expect(object.description == Self.event("DTSTART;VALUE=DATE:" + digits + "0102"))
     }

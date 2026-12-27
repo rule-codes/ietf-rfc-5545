@@ -70,7 +70,7 @@ extension IETF.RFC.`5545`.Moment {
         }
         do {
             return try Calendar.Gregorian.Date(
-                year: Calendar.Gregorian.Year(year),
+                year: Calendar.Gregorian.Year(rawValue: year),
                 month: Calendar.Gregorian.Month(month),
                 day: day
             )
