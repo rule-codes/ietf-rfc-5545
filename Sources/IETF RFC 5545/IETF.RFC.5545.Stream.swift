@@ -26,6 +26,10 @@ extension IETF.RFC.`5545`.Stream {
 extension IETF.RFC.`5545`.Stream: CustomStringConvertible {
 
     public var description: String {
-        objects.map(\.description).joined()
+        var writer = IETF.RFC.`5545`.Folding.Writer(capacity: objects.reduce(0) { $0 &+ $1.capacity })
+        for object in objects {
+            object.write(into: &writer)
+        }
+        return writer.text
     }
 }
