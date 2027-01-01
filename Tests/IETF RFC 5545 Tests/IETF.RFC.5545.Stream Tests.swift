@@ -35,7 +35,7 @@ struct `IETF.RFC.5545.Stream Tests` {
         let verdict = try Sample.verdict(name)
         switch Sample.differences[name] {
         case nil: #expect(verdict == .accept)
-        case .timeZone: #expect(verdict == .reject(.timeZone("DTSTART")))
+        case .zonedDate: #expect(verdict == .reject(.timeZone("DTSTART")))
         case .missing(let property): #expect(verdict == .reject(.missing(property)))
         case .repeated(let property): #expect(verdict == .reject(.repeated(property)))
 
@@ -94,7 +94,7 @@ enum Sample {
 extension Sample {
 
     enum Reason: Equatable {
-        case timeZone
+        case zonedDate
         case missing(String)
         case repeated(String)
         case escape(String)
@@ -103,44 +103,19 @@ extension Sample {
     }
 
     static let differences: [String: Reason] = [
-        "valid/2207678.ics": .timeZone,
-        "valid/Australian_TV_Melbourne.ics": .timeZone,
         "valid/Belgische32feestdagen.ics": .missing("DTSTAMP"),
         "valid/Christian32Holidays.ics": .escape("DESCRIPTION"),
-        "valid/Dryway.ics": .timeZone,
-        "valid/EXDATE-IN-UTC.ics": .timeZone,
-        "valid/EXDATE.ics": .timeZone,
-        "valid/Earth32Seasons.ics": .timeZone,
         "valid/Misc.History.ics": .escape("SUMMARY"),
-        "valid/New Years Day.ics": .timeZone,
+        "valid/THFC.ics": .escape("DESCRIPTION"),
         "valid/Packers.ics": .missing("DTSTAMP"),
-        "valid/Standup.ics": .timeZone,
-        "valid/THFC.ics": .timeZone,
-        "valid/bears.ics": .timeZone,
         "valid/bitfire1.ics": .missing("PRODID"),
-        "valid/blankTzid.ics": .timeZone,
-        "valid/calconnect.ics": .timeZone,
-        "valid/calconnect2.ics": .timeZone,
-        "valid/calconnect3.ics": .timeZone,
-        "valid/calconnect4.ics": .timeZone,
-        "valid/calconnect5.ics": .timeZone,
-        "valid/calconnect6.ics": .timeZone,
-        "valid/calconnect7.ics": .timeZone,
-        "valid/calconnect8.ics": .timeZone,
-        "valid/calconnect9.ics": .timeZone,
-        "valid/derryn.ics": .timeZone,
-        "valid/dst-only-vtimezone.ics": .timeZone,
-        "valid/evolution.ics": .timeZone,
-        "valid/evolution2.ics": .timeZone,
         "valid/friday13-NOT.ics": .missing("UID"),
         "valid/friday13.ics": .missing("UID"),
-        "valid/google_aus_holidays.ics": .timeZone,
+        "valid/google_aus_holidays.ics": .zonedDate,
         "valid/incoming.ics": .repeated("UID"),
-        "valid/japan_west.ics": .timeZone,
+        "valid/japan_west.ics": .zonedDate,
         "valid/mansour.ics": .missing("UID"),
         "valid/miked.ics": .missing("DTSTAMP"),
-        "valid/rfc5545-sec4.2.ics": .timeZone,
-        "valid/stacksize.ics": .timeZone,
         "valid/sunbird_sample.ics": .escape("SUMMARY"),
         "invalid/boeing.ics": .unread,
         "invalid/groupwise.ics": .unread,
@@ -150,5 +125,7 @@ extension Sample {
         "invalid/sogo-geo-escaped-semicolon.ics": .unread,
         "invalid/twinkle.ics": .unread,
         "invalid/twinkle_orig.ics": .unread,
+        "invalid/talios.ics": .unread,
+        "invalid/tmeher.ics": .unread,
     ]
 }

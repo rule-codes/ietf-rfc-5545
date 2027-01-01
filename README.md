@@ -2,7 +2,7 @@
 
 Use this package when you write or read iCalendar text (.ics), as RFC 5545 defines it: a stream of calendar objects and their events. `IETF.RFC.5545.Object` reads one calendar object; `IETF.RFC.5545.Stream` reads a file of one or more.
 
-A time with a time zone (`TZID`) is refused.
+A time with a time zone (`TZID`) is read as `.zoned`, the local time and the zone's identifier; the `VTIMEZONE` that defines the zone is kept among the components, and the caller supplies it when writing. A `TZID` on a date or on a UTC time is refused, as the document forbids it.
 
 Class: standard.
 
@@ -42,6 +42,7 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 - `IETF.RFC.5545.Error` (enum)
 - `IETF.RFC.5545.Event` (struct)
 - `IETF.RFC.5545.Moment` (enum)
+- `IETF.RFC.5545.Moment.Zone` (struct)
 - `IETF.RFC.5545.Object` (struct)
 - `IETF.RFC.5545.Parameter` (struct)
 - `IETF.RFC.5545.Property` (struct)

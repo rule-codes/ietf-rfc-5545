@@ -134,12 +134,6 @@ extension `IETF.RFC.5545.Object Tests` {
         }
 
         @Test
-        func `A time zone is refused until the package reads it`() {
-            let text = Self.text.replacing("DTSTART:19970714T170000Z", with: "DTSTART;TZID=Europe/Paris:19970714T170000")
-            #expect(throws: IETF.RFC.`5545`.Error.timeZone("DTSTART")) { try IETF.RFC.`5545`.Object(text) }
-        }
-
-        @Test
         func `An event without its END is refused`() {
             let text = Self.text.replacing("END:VEVENT\r\nEND:VCALENDAR\r\n", with: "END:VCALENDAR\r\n")
             #expect(throws: IETF.RFC.`5545`.Error.unbalanced("END:VCALENDAR")) { try IETF.RFC.`5545`.Object(text) }

@@ -10,6 +10,8 @@ extension IETF.RFC.`5545` {
         case utc(Calendar.Gregorian.Moment)
 
         case floating(Calendar.Gregorian.Moment)
+
+        case zoned(Calendar.Gregorian.Moment, Zone)
     }
 }
 
@@ -30,21 +32,32 @@ extension IETF.RFC.`5545`.Moment {
         case .floating(let moment):
             writer.write(":")
             writer.write(Self.text(moment))
+
+        case .zoned(let moment, let zone):
+            writer.write(";")
+            IETF.RFC.`5545`.Parameter(name: "TZID", values: [zone.identifier]).write(into: &writer)
+            writer.write(":")
+            writer.write(Self.text(moment))
         }
         writer.end()
     }
 
     init(_ property: IETF.RFC.`5545`.Property) throws(IETF.RFC.`5545`.Error) {
-        guard property.parameter("TZID") == nil else { throw .timeZone(property.name) }
         let value = property.value.utf8
-        self =
-            if property.parameter("VALUE")?.first?.uppercased() == "DATE" || value.count == 8 {
-                .day(try Self.date(property))
-            } else if value.last == 0x5A {
-                .utc(try Self.moment(property, form: .utc))
-            } else {
-                .floating(try Self.moment(property, form: .floating))
+        let isDay = property.parameter("VALUE")?.first?.uppercased() == "DATE" || value.count == 8
+        let isUTC = value.last == 0x5A
+        if let identifiers = property.parameter("TZID") {
+            guard !isDay, !isUTC, identifiers.count == 1, let identifier = identifiers.first else {
+                throw .timeZone(property.name)
             }
+            self = .zoned(try Self.moment(property, form: .floating), Zone(identifier: identifier))
+        } else if isDay {
+            self = .day(try Self.date(property))
+        } else if isUTC {
+            self = .utc(try Self.moment(property, form: .utc))
+        } else {
+            self = .floating(try Self.moment(property, form: .floating))
+        }
     }
 }
 

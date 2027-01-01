@@ -12,7 +12,7 @@ numbers of others.
 The verdict is accept or reject. ical4j's `valid` folder is expected to be accepted and `invalid`
 to be refused. Every file that differs is listed with its reason in `IETF.RFC.5545.Stream Tests.swift`:
 
-- `timeZone`: the package does not read a time with a time zone (`TZID`) yet.
+- `zonedDate`: RFC 5545 allows no `TZID` on a date (section 3.2.19).
 - `missing`: RFC 5545 requires `UID` and `DTSTAMP` in an event (section 3.6.1) and `PRODID` in a calendar (section 3.6).
 - `repeated`: RFC 5545 allows one `UID` in an event (section 3.6.1).
 - `escape`: RFC 5545 allows no escaped quotation mark in a text (section 3.3.11).
