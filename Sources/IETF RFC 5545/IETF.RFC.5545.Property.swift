@@ -72,10 +72,10 @@ extension IETF.RFC.`5545`.Property {
             var values: [String] = []
             repeat {
                 if take(0x22) {
-                    values.append(take { $0 != 0x22 })
+                    values.append(IETF.RFC.`5545`.Parameter.decode(take { $0 != 0x22 }))
                     guard take(0x22) else { throw fail() }
                 } else {
-                    values.append(take { !Self.endsParameterValue($0) })
+                    values.append(IETF.RFC.`5545`.Parameter.decode(take { !Self.endsParameterValue($0) }))
                 }
             } while take(0x2C)
             parameters.append(IETF.RFC.`5545`.Parameter(name: parameterName, values: values))
